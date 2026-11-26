@@ -1,22 +1,33 @@
-export const BOOKING_CREATE = {
-  FIRSTNAME: 'Alice',
-  LASTNAME: 'Wonder',
-  TOTALPRICE: 120,
-  ADDITIONAL_NEEDS: 'Breakfast',
-} as const;
+/** Default guest fields used by {@link createBookingData}. */
+export enum BookingGuest {
+  FIRSTNAME = 'John',
+  LASTNAME = 'Doe',
+  ADDITIONAL_NEEDS = 'Breakfast',
+}
 
-export const BOOKING_UPDATE = {
-  FIRSTNAME: 'Alicia',
-  LASTNAME: 'Updated',
-  TOTALPRICE: 250,
-  ADDITIONAL_NEEDS: 'Late checkout',
-} as const;
+/** Create-booking string field overrides (happy path). */
+export enum BookingCreate {
+  FIRSTNAME = 'Alice',
+  LASTNAME = 'Wonder',
+  ADDITIONAL_NEEDS = 'Breakfast',
+}
 
-export const BOOKING_PATCH = {
-  FIRSTNAME: 'Patched',
-  TOTALPRICE: 321,
-} as const;
+/** Full-update string field overrides. */
+export enum BookingUpdate {
+  FIRSTNAME = 'Alicia',
+  LASTNAME = 'Updated',
+  ADDITIONAL_NEEDS = 'Late checkout',
+}
 
+/** Partial-update string field overrides. */
+export enum BookingPatch {
+  FIRSTNAME = 'Patched',
+}
+
+/**
+ * Incomplete create payloads for negative contract cases.
+ * Nested structures stay as typed objects (not enums).
+ */
 export const BOOKING_INVALID_CREATE = {
   MISSING_FIRSTNAME: {
     lastname: 'Doe',

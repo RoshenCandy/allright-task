@@ -1,10 +1,11 @@
 import {
   SauceError,
   SaucePassword,
+  SauceProduct,
   SauceRoute,
   SauceUser,
 } from '../../src/data/saucedemo';
-import { test, expect } from '../../src/fixtures/base.fixture';
+import { test, expect } from '../../src/fixtures/saucedemo.fixture';
 import { getEnv } from '../../src/helpers/env';
 
 const EXPECTED_CATALOG_SIZE = 6;
@@ -26,7 +27,9 @@ test.describe('SauceDemo authentication', () => {
       url.pathname.endsWith(SauceRoute.INVENTORY),
     );
     await expect(inventoryPage.inventoryItems).toHaveCount(EXPECTED_CATALOG_SIZE);
-    await expect(inventoryPage.productNames.first()).toBeVisible();
+    await expect(
+      inventoryPage.getProductCard(SauceProduct.BACKPACK).name,
+    ).toBeVisible();
   });
 
   test('locked_out_user sees a locked-out error message', async ({

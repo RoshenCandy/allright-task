@@ -1,4 +1,4 @@
-import { BOOKING_CREDENTIALS } from '../data/booking';
+import { BookingCredentials } from '../data/booking';
 import { SaucePassword, SauceUser } from '../data/saucedemo';
 
 /**
@@ -8,7 +8,7 @@ export function getEnv() {
   return {
     sauceUsername: process.env.SAUCE_USERNAME ?? SauceUser.STANDARD,
     saucePassword: process.env.SAUCE_PASSWORD ?? SaucePassword.VALID,
-    apiUsername: process.env.API_USERNAME ?? BOOKING_CREDENTIALS.USERNAME,
-    apiPassword: process.env.API_PASSWORD ?? BOOKING_CREDENTIALS.PASSWORD,
+    apiUsername: process.env.API_USERNAME ?? BookingCredentials.USERNAME,
+    apiPassword: process.env.API_PASSWORD ?? BookingCredentials.PASSWORD,
   } as const;
 }

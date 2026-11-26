@@ -1,5 +1,5 @@
 import { SauceProduct, SauceSortOption } from '../../src/data/saucedemo';
-import { test, expect } from '../../src/fixtures/base.fixture';
+import { test, expect } from '../../src/fixtures/saucedemo.fixture';
 
 const EXPECTED_CATALOG_SIZE = 6;
 const PRODUCT_PRICE_FORMAT = /^\$\d+\.\d{2}$/;
@@ -25,14 +25,30 @@ test.describe('SauceDemo catalog', () => {
   test('sorts products by price from low to high', async ({ inventoryPage }) => {
     await inventoryPage.sortBy(SauceSortOption.PRICE_LOW_TO_HIGH);
 
-    const prices = await inventoryPage.getProductPrices();
-    expect(prices).toEqual([...prices].sort((a, b) => a - b));
+    const sorted: number[] = [];
+    await expect
+      .poll(async () => {
+        const prices = await inventoryPage.getProductPrices();
+        sorted.splice(0, sorted.length, ...[...prices].sort((a, b) => a - b));
+        return prices;
+      })
+      .toEqual(sorted);
   });
 
   test('sorts products by name from Z to A', async ({ inventoryPage }) => {
     await inventoryPage.sortBy(SauceSortOption.NAME_Z_TO_A);
 
-    const names = await inventoryPage.getProductNames();
-    expect(names).toEqual([...names].sort((a, b) => b.localeCompare(a)));
+    const sorted: string[] = [];
+    await expect
+      .poll(async () => {
+        const names = await inventoryPage.getProductNames();
+        sorted.splice(
+          0,
+          sorted.length,
+          ...[...names].sort((a, b) => b.localeCompare(a)),
+        );
+        return names;
+      })
+      .toEqual(sorted);
   });
 });

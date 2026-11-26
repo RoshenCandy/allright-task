@@ -1,11 +1,11 @@
 import {
-  SAUCE_CHECKOUT,
+  SauceCheckout,
   SauceError,
   SauceMessage,
   SauceProduct,
   SauceRoute,
 } from '../../src/data/saucedemo';
-import { test, expect } from '../../src/fixtures/base.fixture';
+import { test, expect } from '../../src/fixtures/saucedemo.fixture';
 
 test.describe('SauceDemo cart and checkout', () => {
   test.beforeEach(async ({ inventoryPage }) => {
@@ -60,9 +60,9 @@ test.describe('SauceDemo cart and checkout', () => {
     );
 
     await checkoutPage.fillInfo({
-      firstName: SAUCE_CHECKOUT.FIRST_NAME,
-      lastName: SAUCE_CHECKOUT.LAST_NAME,
-      postalCode: SAUCE_CHECKOUT.POSTAL_CODE,
+      firstName: SauceCheckout.FIRST_NAME,
+      lastName: SauceCheckout.LAST_NAME,
+      postalCode: SauceCheckout.POSTAL_CODE,
     });
     await checkoutPage.continue();
 
@@ -96,8 +96,8 @@ test.describe('SauceDemo cart and checkout', () => {
     await cartPage.proceedToCheckout();
 
     await checkoutPage.fillInfo({
-      firstName: SAUCE_CHECKOUT.FIRST_NAME,
-      lastName: SAUCE_CHECKOUT.LAST_NAME,
+      firstName: SauceCheckout.FIRST_NAME,
+      lastName: SauceCheckout.LAST_NAME,
     });
     await checkoutPage.continue();
 

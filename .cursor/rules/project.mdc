@@ -10,18 +10,19 @@ Complement `.agents/skills/playwright-best-practices`. Prefer these project conv
 ## Architecture
 
 ```
-src/pages/              # Page Object Model (actions + locators only)
-src/api/                # API client + TypeScript request/response DTOs
-src/data/saucedemo/     # SauceDemo constants (users, products, routes, …)
-src/data/booking/       # Restful Booker constants (credentials, payloads, …)
-src/fixtures/           # test.extend fixtures (DI for pages, API clients)
-src/helpers/            # Pure utilities (no Playwright page/request)
-tests/ui/               # SauceDemo specs (project: saucedemo)
-tests/api/              # Restful Booker specs (project: restful-booker)
+src/pages/                      # Page Object Model (actions + locators only)
+src/api/                        # API client + TypeScript request/response DTOs
+src/data/saucedemo/             # SauceDemo constants (users, products, routes, …)
+src/data/booking/               # Restful Booker constants (credentials, payloads, …)
+src/fixtures/saucedemo.fixture.ts  # SauceDemo UI fixtures (pages)
+src/fixtures/booking.fixture.ts    # Restful Booker API fixtures (client, auth, booking)
+src/helpers/                    # Pure utilities (no Playwright page/request)
+tests/ui/                       # SauceDemo specs (project: saucedemo)
+tests/api/                      # Restful Booker specs (project: restful-booker)
 ```
 
 - Playwright projects: `saucedemo` (`tests/ui`) and `restful-booker` (`tests/api`).
-- Inject pages/clients via fixtures — do not `new Page(page)` inside specs.
+- Inject pages/clients via domain fixtures — `saucedemo.fixture` for UI, `booking.fixture` for API; do not `new Page(page)` inside specs.
 - Helpers stay side-effect free; no assertions, no browser/API calls.
 
 ## Test data constants

@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 import dotenv from 'dotenv';
 import path from 'path';
-import { BOOKING_CREDENTIALS } from './src/data/booking';
+import { BookingCredentials } from './src/data/booking';
 import { SaucePassword, SauceUser } from './src/data/saucedemo';
 
 dotenv.config({ path: path.resolve(__dirname, '.env') });
@@ -11,8 +11,8 @@ dotenv.config({ path: path.resolve(__dirname, '.env') });
  */
 process.env.SAUCE_USERNAME ??= SauceUser.STANDARD;
 process.env.SAUCE_PASSWORD ??= SaucePassword.VALID;
-process.env.API_USERNAME ??= BOOKING_CREDENTIALS.USERNAME;
-process.env.API_PASSWORD ??= BOOKING_CREDENTIALS.PASSWORD;
+process.env.API_USERNAME ??= BookingCredentials.USERNAME;
+process.env.API_PASSWORD ??= BookingCredentials.PASSWORD;
 
 const SAUCEDEMO_AUTH_STATE = '.auth/saucedemo-user.json';
 

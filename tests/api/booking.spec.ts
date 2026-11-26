@@ -1,115 +1,122 @@
 import { StatusCodes } from 'http-status-codes';
 import type {
-  AuthResponse,
   BookingPayload,
-  BookingResponse,
+  BookingResponse as BookingResponseBody,
 } from '../../src/api/booking.types';
 import {
-  BOOKING_AUTH,
-  BOOKING_CREATE,
-  BOOKING_IDS,
   BOOKING_INVALID_CREATE,
-  BOOKING_PATCH,
-  BOOKING_UPDATE,
+  BookingAuth,
+  BookingCreate,
+  BookingId,
+  BookingPatch,
+  BookingResponse,
+  BookingUpdate,
 } from '../../src/data/booking';
-import { test, expect } from '../../src/fixtures/base.fixture';
+import { test, expect } from '../../src/fixtures/booking.fixture';
 import { createBookingData } from '../../src/helpers/booking.factory';
-import { getEnv } from '../../src/helpers/env';
 
 test.describe('Restful Booker API', () => {
-  test('full booking CRUD flow', async ({ bookingApi }) => {
-    const { apiUsername, apiPassword } = getEnv();
+  test('creates a booking and returns bookingid with payload', async ({
+    bookingApi,
+    authToken,
+  }) => {
     const createPayload = createBookingData({
-      firstname: BOOKING_CREATE.FIRSTNAME,
-      lastname: BOOKING_CREATE.LASTNAME,
-      totalprice: BOOKING_CREATE.TOTALPRICE,
-      additionalneeds: BOOKING_CREATE.ADDITIONAL_NEEDS,
+      firstname: BookingCreate.FIRSTNAME,
+      lastname: BookingCreate.LASTNAME,
+      additionalneeds: BookingCreate.ADDITIONAL_NEEDS,
     });
 
-    let token = '';
-    let bookingId = 0;
+    const response = await bookingApi.createBooking(createPayload);
 
-    await test.step('authorize and obtain token', async () => {
-      const response = await bookingApi.createToken({
-        username: apiUsername,
-        password: apiPassword,
-      });
+    expect(response.status()).toBe(StatusCodes.OK);
+    const body = (await response.json()) as BookingResponseBody;
 
-      expect(response.status()).toBe(StatusCodes.OK);
-      const body = (await response.json()) as AuthResponse;
-      expect(body.token).toBeTruthy();
-      token = body.token;
-    });
-
-    await test.step('create booking', async () => {
-      const response = await bookingApi.createBooking(createPayload);
-
-      expect(response.status()).toBe(StatusCodes.OK);
-      const body = (await response.json()) as BookingResponse;
+    try {
       expect(body.bookingid).toEqual(expect.any(Number));
       expect(body.booking).toMatchObject(createPayload);
-      bookingId = body.bookingid;
-    });
+    } finally {
+      await bookingApi.deleteBooking(body.bookingid, authToken);
+    }
+  });
 
-    await test.step('get created booking', async () => {
-      const response = await bookingApi.getBooking(bookingId);
+  test('retrieves an existing booking by id', async ({
+    bookingApi,
+    createdBooking,
+  }) => {
+    const { bookingId, booking } = createdBooking;
 
-      expect(response.status()).toBe(StatusCodes.OK);
-      const body = (await response.json()) as BookingPayload;
-      expect(body).toMatchObject(createPayload);
-    });
+    const response = await bookingApi.getBooking(bookingId);
 
+    expect(response.status()).toBe(StatusCodes.OK);
+    const body = (await response.json()) as BookingPayload;
+    expect(body).toMatchObject(booking);
+  });
+
+  test('fully updates an existing booking', async ({
+    bookingApi,
+    createdBooking,
+    authToken,
+  }) => {
+    const { bookingId } = createdBooking;
     const updatePayload = createBookingData({
-      firstname: BOOKING_UPDATE.FIRSTNAME,
-      lastname: BOOKING_UPDATE.LASTNAME,
-      totalprice: BOOKING_UPDATE.TOTALPRICE,
+      firstname: BookingUpdate.FIRSTNAME,
+      lastname: BookingUpdate.LASTNAME,
       depositpaid: false,
-      additionalneeds: BOOKING_UPDATE.ADDITIONAL_NEEDS,
+      additionalneeds: BookingUpdate.ADDITIONAL_NEEDS,
     });
 
-    await test.step('fully update booking', async () => {
-      const response = await bookingApi.updateBooking(
-        bookingId,
-        updatePayload,
-        token,
-      );
+    const response = await bookingApi.updateBooking(
+      bookingId,
+      updatePayload,
+      authToken,
+    );
 
-      expect(response.status()).toBe(StatusCodes.OK);
-      const body = (await response.json()) as BookingPayload;
-      expect(body).toMatchObject(updatePayload);
-    });
+    expect(response.status()).toBe(StatusCodes.OK);
+    const body = (await response.json()) as BookingPayload;
+    expect(body).toMatchObject(updatePayload);
+  });
 
+  test('partially updates an existing booking', async ({
+    bookingApi,
+    createdBooking,
+    authToken,
+  }) => {
+    const { bookingId, booking } = createdBooking;
     const patchPayload = {
-      firstname: BOOKING_PATCH.FIRSTNAME,
-      totalprice: BOOKING_PATCH.TOTALPRICE,
+      firstname: BookingPatch.FIRSTNAME,
     };
 
-    await test.step('partially update booking', async () => {
-      const response = await bookingApi.partialUpdateBooking(
-        bookingId,
-        patchPayload,
-        token,
-      );
+    const response = await bookingApi.partialUpdateBooking(
+      bookingId,
+      patchPayload,
+      authToken,
+    );
 
-      expect(response.status()).toBe(StatusCodes.OK);
-      const body = (await response.json()) as BookingPayload;
-      expect(body.firstname).toBe(patchPayload.firstname);
-      expect(body.totalprice).toBe(patchPayload.totalprice);
-      expect(body.lastname).toBe(updatePayload.lastname);
-      expect(body.depositpaid).toBe(updatePayload.depositpaid);
-    });
+    expect(response.status()).toBe(StatusCodes.OK);
+    const body = (await response.json()) as BookingPayload;
+    expect(body.firstname).toBe(patchPayload.firstname);
+    expect(body.lastname).toBe(booking.lastname);
+    expect(body.totalprice).toBe(booking.totalprice);
+    expect(body.depositpaid).toBe(booking.depositpaid);
+  });
 
-    await test.step('delete booking', async () => {
-      const response = await bookingApi.deleteBooking(bookingId, token);
+  test('deletes an existing booking', async ({
+    bookingApi,
+    createdBooking,
+    authToken,
+  }) => {
+    const { bookingId } = createdBooking;
 
-      expect(response.status()).toBe(StatusCodes.CREATED);
-    });
+    const deleteResponse = await bookingApi.deleteBooking(
+      bookingId,
+      authToken,
+    );
 
-    await test.step('verify booking is gone', async () => {
-      const response = await bookingApi.getBooking(bookingId);
+    expect(deleteResponse.status()).toBe(StatusCodes.CREATED);
+    expect(await deleteResponse.text()).toBe(BookingResponse.CREATED);
 
-      expect(response.status()).toBe(StatusCodes.NOT_FOUND);
-    });
+    const getResponse = await bookingApi.getBooking(bookingId);
+    expect(getResponse.status()).toBe(StatusCodes.NOT_FOUND);
   });
 
   test('rejects update or delete without a valid token', async ({
@@ -128,7 +135,7 @@ test.describe('Restful Booker API', () => {
       const response = await bookingApi.updateBooking(
         bookingId,
         booking,
-        BOOKING_AUTH.INVALID_TOKEN,
+        BookingAuth.INVALID_TOKEN,
       );
 
       expect(response.status()).toBe(StatusCodes.FORBIDDEN);
@@ -138,43 +145,38 @@ test.describe('Restful Booker API', () => {
       const response = await bookingApi.deleteBooking(bookingId);
 
       expect(response.status()).toBe(StatusCodes.FORBIDDEN);
+      expect(await response.text()).toBe(BookingResponse.FORBIDDEN);
     });
 
     await test.step('DELETE with invalid token returns 403', async () => {
       const response = await bookingApi.deleteBooking(
         bookingId,
-        BOOKING_AUTH.INVALID_TOKEN,
+        BookingAuth.INVALID_TOKEN,
       );
 
       expect(response.status()).toBe(StatusCodes.FORBIDDEN);
+      expect(await response.text()).toBe(BookingResponse.FORBIDDEN);
     });
   });
 
   test('returns not found or method not allowed for a missing booking id', async ({
     bookingApi,
+    authToken,
   }) => {
-    const { apiUsername, apiPassword } = getEnv();
-
-    const tokenResponse = await bookingApi.createToken({
-      username: apiUsername,
-      password: apiPassword,
-    });
-    expect(tokenResponse.status()).toBe(StatusCodes.OK);
-    const { token } = (await tokenResponse.json()) as AuthResponse;
-
     await test.step('GET missing booking returns 404', async () => {
-      const response = await bookingApi.getBooking(BOOKING_IDS.NON_EXISTENT);
+      const response = await bookingApi.getBooking(BookingId.NON_EXISTENT);
 
       expect(response.status()).toBe(StatusCodes.NOT_FOUND);
     });
 
     await test.step('DELETE missing booking returns 405', async () => {
       const response = await bookingApi.deleteBooking(
-        BOOKING_IDS.NON_EXISTENT,
-        token,
+        BookingId.NON_EXISTENT,
+        authToken,
       );
 
       expect(response.status()).toBe(StatusCodes.METHOD_NOT_ALLOWED);
+      expect(await response.text()).toBe(BookingResponse.METHOD_NOT_ALLOWED);
     });
   });
 

@@ -1,10 +1,13 @@
 import type { BookingPayload } from '../api/booking.types';
+import { BookingGuest } from '../data/booking';
 
 export type BookingFactoryOverrides = Partial<
   Omit<BookingPayload, 'bookingdates'>
 > & {
   bookingdates?: Partial<BookingPayload['bookingdates']>;
 };
+
+const DEFAULT_TOTAL_PRICE = 150;
 
 /**
  * Builds a valid Restful Booker payload with optional field overrides.
@@ -21,11 +24,11 @@ export function createBookingData(
   const { bookingdates: bookingDatesOverride, ...rest } = overrides;
 
   return {
-    firstname: 'John',
-    lastname: 'Doe',
-    totalprice: 150,
+    firstname: BookingGuest.FIRSTNAME,
+    lastname: BookingGuest.LASTNAME,
+    totalprice: DEFAULT_TOTAL_PRICE,
     depositpaid: true,
-    additionalneeds: 'Breakfast',
+    additionalneeds: BookingGuest.ADDITIONAL_NEEDS,
     ...rest,
     bookingdates: {
       checkin: formatDate(checkin),
