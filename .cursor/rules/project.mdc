@@ -1,0 +1,78 @@
+---
+description: Project-specific Playwright conventions for SauceDemo UI and Restful Booker API
+alwaysApply: true
+---
+
+# Project Rules (allright-task)
+
+Complement `.agents/skills/playwright-best-practices`. Prefer these project conventions when they differ.
+
+## Architecture
+
+```
+src/pages/              # Page Object Model (actions + locators only)
+src/api/                # API client + TypeScript request/response DTOs
+src/data/saucedemo/     # SauceDemo constants (users, products, routes, …)
+src/data/booking/       # Restful Booker constants (credentials, payloads, …)
+src/fixtures/           # test.extend fixtures (DI for pages, API clients)
+src/helpers/            # Pure utilities (no Playwright page/request)
+tests/ui/               # SauceDemo specs (project: saucedemo)
+tests/api/              # Restful Booker specs (project: restful-booker)
+```
+
+- Playwright projects: `saucedemo` (`tests/ui`) and `restful-booker` (`tests/api`).
+- Inject pages/clients via fixtures — do not `new Page(page)` inside specs.
+- Helpers stay side-effect free; no assertions, no browser/API calls.
+
+## Test data constants
+
+- **Forbidden**: magic strings in specs and fixtures (error texts, success messages, product names, routes, users, tokens, API response phrases).
+- Domain finite sets in `src/data/<domain>/` are **TypeScript string enums** (e.g. `SauceUser`, `SauceProduct`, `SauceRoute`), re-exported via `index.ts`.
+- Do not mix different value kinds in one enum (usernames ≠ passwords; product names ≠ counts).
+- Local expected counters (e.g. catalog size) live in the corresponding `.spec.ts`, not in domain enums.
+- Import from barrels: `src/data/saucedemo`, `src/data/booking`.
+
+## Page Objects
+
+- **Forbidden**: `expect()` inside `src/pages/**`.
+- Page methods return data or perform actions; all assertions live in `*.spec.ts`.
+
+```typescript
+// ❌ BAD — assertion in POM
+async assertTitle(text: string) {
+  await expect(this.title).toHaveText(text);
+}
+
+// ✅ GOOD — action/query in POM, assert in spec
+async getTitleText() {
+  return this.title.textContent();
+}
+// spec: await expect(inventoryPage.title).toHaveText('Products');
+```
+
+## SauceDemo UI locators
+
+Config uses `testIdAttribute: 'data-test'`. Priority:
+
+1. `page.getByTestId('...')`
+2. `page.getByRole(...)` / `page.getByPlaceholder(...)`
+
+**Forbidden**: XPath, `.nth()`, `page.waitForTimeout()`.
+
+## Restful Booker API
+
+- Strict TypeScript DTOs for every request/response body in `src/api/`.
+- Always assert `response.status()` **before** `response.json()` — 4xx/5xx bodies are `text/plain`, not JSON.
+- `DELETE /booking/:id` returns **201 Created** (`StatusCodes.CREATED`), not 204.
+- Never hardcode HTTP status numbers — use `http-status-codes` (`StatusCodes`).
+
+```typescript
+import { StatusCodes } from 'http-status-codes';
+
+// ❌ BAD
+expect(response.status()).toBe(201);
+
+// ✅ GOOD
+expect(response.status()).toBe(StatusCodes.CREATED);
+// only then: await response.json() when Content-Type is JSON
+```
