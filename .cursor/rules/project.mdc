@@ -17,6 +17,7 @@ src/data/booking/               # Restful Booker constants (credentials, payload
 src/fixtures/saucedemo.fixture.ts  # SauceDemo UI fixtures (pages)
 src/fixtures/booking.fixture.ts    # Restful Booker API fixtures (client, auth, booking)
 src/helpers/                    # Pure utilities (no Playwright page/request)
+tests/setup/                    # SauceDemo auth setup (project: saucedemo-setup)
 tests/ui/                       # SauceDemo specs (project: saucedemo)
 tests/api/                      # Restful Booker specs (project: restful-booker)
 ```

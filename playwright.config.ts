@@ -31,7 +31,7 @@ export default defineConfig({
   projects: [
     {
       name: 'saucedemo-setup',
-      testDir: './tests/ui',
+      testDir: './tests/setup',
       testMatch: /.*\.setup\.ts/,
       use: {
         ...devices['Desktop Chrome'],
@@ -42,7 +42,6 @@ export default defineConfig({
     {
       name: 'saucedemo',
       testDir: './tests/ui',
-      testIgnore: /.*\.setup\.ts/,
       dependencies: ['saucedemo-setup'],
       use: {
         ...devices['Desktop Chrome'],

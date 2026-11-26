@@ -23,7 +23,7 @@ npm run report               # last HTML report
 
 | Project | Specs | Notes |
 |---|---|---|
-| `saucedemo-setup` | `tests/ui/*.setup.ts` | Writes `.auth/saucedemo-user.json` |
+| `saucedemo-setup` | `tests/setup` | Writes `.auth/saucedemo-user.json` |
 | `saucedemo` | `tests/ui` | Depends on setup; `data-test` as test id |
 | `restful-booker` | `tests/api` | Shared public API |
 
