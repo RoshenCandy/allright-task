@@ -6,7 +6,6 @@ import type {
   BookingPayload,
   BookingResponse,
 } from '../api/booking.types';
-import { SauceRoute, SauceUser } from '../data/saucedemo';
 import { createBookingData } from '../helpers/booking.factory';
 import { getEnv } from '../helpers/env';
 import { CartPage } from '../pages/cart.page';
@@ -20,53 +19,29 @@ export type CreatedBooking = {
   token: string;
 };
 
-type Options = {
-  /** When true, page-object fixtures log in as standard_user before the test. */
-  useAuthenticatedSession: boolean;
-};
-
 type Fixtures = {
   loginPage: LoginPage;
   inventoryPage: InventoryPage;
   cartPage: CartPage;
   checkoutPage: CheckoutPage;
-  ensureAuthenticated: void;
   bookingApi: BookingApiClient;
   createdBooking: CreatedBooking;
 };
 
-export const test = base.extend<Fixtures & Options>({
-  useAuthenticatedSession: [false, { option: true }],
-
-  ensureAuthenticated: async (
-    { page, loginPage, useAuthenticatedSession },
-    use,
-  ) => {
-    if (useAuthenticatedSession) {
-      const { saucePassword } = getEnv();
-      await loginPage.goto();
-      await loginPage.login(SauceUser.STANDARD, saucePassword);
-      await page.goto(SauceRoute.INVENTORY);
-    }
-    await use();
-  },
-
+export const test = base.extend<Fixtures>({
   loginPage: async ({ page }, use) => {
     await use(new LoginPage(page));
   },
 
-  inventoryPage: async ({ page, ensureAuthenticated }, use) => {
-    void ensureAuthenticated;
+  inventoryPage: async ({ page }, use) => {
     await use(new InventoryPage(page));
   },
 
-  cartPage: async ({ page, ensureAuthenticated }, use) => {
-    void ensureAuthenticated;
+  cartPage: async ({ page }, use) => {
     await use(new CartPage(page));
   },
 
-  checkoutPage: async ({ page, ensureAuthenticated }, use) => {
-    void ensureAuthenticated;
+  checkoutPage: async ({ page }, use) => {
     await use(new CheckoutPage(page));
   },
 

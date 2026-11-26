@@ -9,6 +9,8 @@ import { getEnv } from '../../src/helpers/env';
 
 const EXPECTED_CATALOG_SIZE = 6;
 
+test.use({ storageState: { cookies: [], origins: [] } });
+
 test.describe('SauceDemo authentication', () => {
   test('successful login as standard_user redirects to inventory with products', async ({
     page,

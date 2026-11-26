@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
+import { SauceRoute } from '../data/saucedemo';
 
 export interface CheckoutInfo {
   firstName: string;
@@ -39,6 +40,10 @@ export class CheckoutPage {
   /** Locator for checkout form validation errors. */
   get errorMessage(): Locator {
     return this.page.getByTestId('error');
+  }
+
+  async goto(): Promise<void> {
+    await this.page.goto(SauceRoute.CHECKOUT_STEP_ONE);
   }
 
   async fillInfo(info: Partial<CheckoutInfo>): Promise<void> {

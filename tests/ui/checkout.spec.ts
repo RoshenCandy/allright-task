@@ -7,9 +7,11 @@ import {
 } from '../../src/data/saucedemo';
 import { test, expect } from '../../src/fixtures/base.fixture';
 
-test.use({ useAuthenticatedSession: true });
-
 test.describe('SauceDemo cart and checkout', () => {
+  test.beforeEach(async ({ inventoryPage }) => {
+    await inventoryPage.goto();
+  });
+
   test('adds multiple products, verifies badge, then removes one from cart', async ({
     page,
     inventoryPage,

@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { SauceProduct } from '../data/saucedemo';
+import { SauceProduct, SauceRoute } from '../data/saucedemo';
 import { toProductSlug } from '../helpers/product-slug';
 
 export class CartPage {
@@ -18,6 +18,10 @@ export class CartPage {
   /** Locator for the cart quantity badge in the header. */
   get cartBadge(): Locator {
     return this.page.getByTestId('shopping-cart-badge');
+  }
+
+  async goto(): Promise<void> {
+    await this.page.goto(SauceRoute.CART);
   }
 
   async getCartItemNames(): Promise<string[]> {

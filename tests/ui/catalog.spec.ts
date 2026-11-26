@@ -4,9 +4,11 @@ import { test, expect } from '../../src/fixtures/base.fixture';
 const EXPECTED_CATALOG_SIZE = 6;
 const PRODUCT_PRICE_FORMAT = /^\$\d+\.\d{2}$/;
 
-test.use({ useAuthenticatedSession: true });
-
 test.describe('SauceDemo catalog', () => {
+  test.beforeEach(async ({ inventoryPage }) => {
+    await inventoryPage.goto();
+  });
+
   test('catalog shows expected size and a representative product card', async ({
     inventoryPage,
   }) => {

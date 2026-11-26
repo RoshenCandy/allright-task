@@ -14,6 +14,8 @@ process.env.SAUCE_PASSWORD ??= SaucePassword.VALID;
 process.env.API_USERNAME ??= BOOKING_CREDENTIALS.USERNAME;
 process.env.API_PASSWORD ??= BOOKING_CREDENTIALS.PASSWORD;
 
+const SAUCEDEMO_AUTH_STATE = '.auth/saucedemo-user.json';
+
 export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
@@ -26,12 +28,25 @@ export default defineConfig({
   },
   projects: [
     {
-      name: 'saucedemo',
+      name: 'saucedemo-setup',
       testDir: './tests/ui',
+      testMatch: /.*\.setup\.ts/,
       use: {
         ...devices['Desktop Chrome'],
         baseURL: 'https://www.saucedemo.com',
         testIdAttribute: 'data-test',
+      },
+    },
+    {
+      name: 'saucedemo',
+      testDir: './tests/ui',
+      testIgnore: /.*\.setup\.ts/,
+      dependencies: ['saucedemo-setup'],
+      use: {
+        ...devices['Desktop Chrome'],
+        baseURL: 'https://www.saucedemo.com',
+        testIdAttribute: 'data-test',
+        storageState: SAUCEDEMO_AUTH_STATE,
       },
     },
     {
