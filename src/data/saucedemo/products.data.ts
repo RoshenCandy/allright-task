@@ -8,7 +8,5 @@ export enum SauceProduct {
 /** Values of the inventory sort `<select>` (data-test option values). */
 export enum SauceSortOption {
   PRICE_LOW_TO_HIGH = 'lohi',
-  PRICE_HIGH_TO_LOW = 'hilo',
-  NAME_A_TO_Z = 'az',
   NAME_Z_TO_A = 'za',
 }

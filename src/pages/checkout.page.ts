@@ -1,5 +1,4 @@
 import type { Locator, Page } from '@playwright/test';
-import { SauceRoute } from '../data/saucedemo';
 
 export interface CheckoutInfo {
   firstName: string;
@@ -42,10 +41,6 @@ export class CheckoutPage {
     return this.page.getByTestId('error');
   }
 
-  async goto(): Promise<void> {
-    await this.page.goto(SauceRoute.CHECKOUT_STEP_ONE);
-  }
-
   async fillInfo(info: Partial<CheckoutInfo>): Promise<void> {
     if (info.firstName !== undefined) {
       await this.firstNameInput.fill(info.firstName);
@@ -58,21 +53,11 @@ export class CheckoutPage {
     }
   }
 
-  async getOverviewItemNames(): Promise<string[]> {
-    return this.overviewItemNames.allTextContents();
-  }
-
   async continue(): Promise<void> {
     await this.continueButton.click();
   }
 
   async finish(): Promise<void> {
     await this.finishButton.click();
-  }
-
-  async completeCheckout(info: CheckoutInfo): Promise<void> {
-    await this.fillInfo(info);
-    await this.continue();
-    await this.finish();
   }
 }

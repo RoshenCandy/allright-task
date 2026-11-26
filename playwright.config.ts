@@ -3,6 +3,7 @@ import dotenv from 'dotenv';
 import path from 'path';
 import { BookingCredentials } from './src/data/booking';
 import { SaucePassword, SauceUser } from './src/data/saucedemo';
+import { SAUCEDEMO_AUTH_STATE } from './src/helpers/paths';
 
 dotenv.config({ path: path.resolve(__dirname, '.env') });
 
@@ -14,7 +15,8 @@ process.env.SAUCE_PASSWORD ??= SaucePassword.VALID;
 process.env.API_USERNAME ??= BookingCredentials.USERNAME;
 process.env.API_PASSWORD ??= BookingCredentials.PASSWORD;
 
-const SAUCEDEMO_AUTH_STATE = '.auth/saucedemo-user.json';
+export const SAUCEDEMO_BASE_URL = 'https://www.saucedemo.com';
+export const BOOKING_BASE_URL = 'https://restful-booker.herokuapp.com';
 
 export default defineConfig({
   fullyParallel: true,
@@ -33,7 +35,7 @@ export default defineConfig({
       testMatch: /.*\.setup\.ts/,
       use: {
         ...devices['Desktop Chrome'],
-        baseURL: 'https://www.saucedemo.com',
+        baseURL: SAUCEDEMO_BASE_URL,
         testIdAttribute: 'data-test',
       },
     },
@@ -44,7 +46,7 @@ export default defineConfig({
       dependencies: ['saucedemo-setup'],
       use: {
         ...devices['Desktop Chrome'],
-        baseURL: 'https://www.saucedemo.com',
+        baseURL: SAUCEDEMO_BASE_URL,
         testIdAttribute: 'data-test',
         storageState: SAUCEDEMO_AUTH_STATE,
       },
@@ -53,7 +55,7 @@ export default defineConfig({
       name: 'restful-booker',
       testDir: './tests/api',
       use: {
-        baseURL: 'https://restful-booker.herokuapp.com',
+        baseURL: BOOKING_BASE_URL,
       },
     },
   ],

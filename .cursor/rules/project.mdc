@@ -24,13 +24,21 @@ tests/api/                      # Restful Booker specs (project: restful-booker)
 - Playwright projects: `saucedemo` (`tests/ui`) and `restful-booker` (`tests/api`).
 - Inject pages/clients via domain fixtures — `saucedemo.fixture` for UI, `booking.fixture` for API; do not `new Page(page)` inside specs.
 - Helpers stay side-effect free; no assertions, no browser/API calls.
+- **Resource cleanup:** delete in fixture teardown after `use`. **Forbidden** in `*.spec.ts`: `try/finally` (or similar) that deletes API/UI resources.
+
+  **Case A — entity is only a precondition** (test checks get/update/delete/auth, not create):
+  create **before** `use` in a seed fixture (`createdBooking`), delete **after** `use` (via that fixture and/or shared client teardown).
+
+  **Case B — create itself is under test** (spec calls `bookingApi.createBooking`):
+  do **not** seed create as a precondition. Call create in the spec and assert the response.
+  Registration for delete is automatic: on `response.ok()`, `BookingApiClient.createBooking` pushes `bookingid` into `createdBookingIds`; the `bookingApi` fixture after `await use(client)` deletes every id (tolerate already-deleted `NOT_FOUND` / `METHOD_NOT_ALLOWED`). Specs must not manually register or delete ids.
 
 ## Test data constants
 
 - **Forbidden**: magic strings in specs and fixtures (error texts, success messages, product names, routes, users, tokens, API response phrases).
-- Domain finite sets in `src/data/<domain>/` are **TypeScript string enums** (e.g. `SauceUser`, `SauceProduct`, `SauceRoute`), re-exported via `index.ts`.
+- Domain finite sets live in `src/data/<domain>/` (e.g. `SauceUser`, `SauceProduct`, `SauceRoute`), re-exported via `index.ts`.
 - Do not mix different value kinds in one enum (usernames ≠ passwords; product names ≠ counts).
-- Local expected counters (e.g. catalog size) live in the corresponding `.spec.ts`, not in domain enums.
+- Local expected counters (e.g. catalog size) live in the corresponding `.spec.ts`, not in domain data.
 - Import from barrels: `src/data/saucedemo`, `src/data/booking`.
 
 ## Page Objects
@@ -66,7 +74,6 @@ Config uses `testIdAttribute: 'data-test'`. Priority:
 - Always assert `response.status()` **before** `response.json()` — 4xx/5xx bodies are `text/plain`, not JSON.
 - `DELETE /booking/:id` returns **201 Created** (`StatusCodes.CREATED`), not 204.
 - Never hardcode HTTP status numbers — use `http-status-codes` (`StatusCodes`).
-
 ```typescript
 import { StatusCodes } from 'http-status-codes';
 
@@ -76,4 +83,23 @@ expect(response.status()).toBe(201);
 // ✅ GOOD
 expect(response.status()).toBe(StatusCodes.CREATED);
 // only then: await response.json() when Content-Type is JSON
+```
+
+### Booking lifecycle (create vs precondition)
+
+```typescript
+// Case A — precondition: create before use, delete after use
+createdBooking: async ({ bookingApi }, use) => {
+  const created = /* create via bookingApi.createBooking */;
+  await use({ bookingId: created.bookingid, booking: created.booking });
+  // delete happens in bookingApi teardown via createdBookingIds
+};
+
+// Case B — create under test: only create + asserts in the spec
+test('creates a booking…', async ({ bookingApi }) => {
+  const response = await bookingApi.createBooking(payload);
+  expect(response.status()).toBe(StatusCodes.OK);
+  const body = await response.json();
+  // bookingid already tracked on bookingApi.createdBookingIds → fixture teardown deletes it
+});
 ```

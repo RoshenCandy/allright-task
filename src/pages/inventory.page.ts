@@ -1,5 +1,10 @@
 import type { Locator, Page } from '@playwright/test';
-import { SauceProduct, SauceRoute, SauceSortOption } from '../data/saucedemo';
+import {
+  SauceButton,
+  SauceProduct,
+  SauceRoute,
+  SauceSortOption,
+} from '../data/saucedemo';
 import { toProductSlug } from '../helpers/product-slug';
 
 export type ProductCard = {
@@ -53,7 +58,9 @@ export class InventoryPage {
       name: root.getByTestId('inventory-item-name'),
       description: root.getByTestId('inventory-item-desc'),
       price: root.getByTestId('inventory-item-price'),
-      addToCartButton: root.getByRole('button', { name: 'Add to cart' }),
+      addToCartButton: root.getByRole('button', {
+        name: SauceButton.ADD_TO_CART,
+      }),
     };
   }
 
@@ -79,11 +86,6 @@ export class InventoryPage {
   async addProductToCartByName(productName: SauceProduct): Promise<void> {
     const slug = toProductSlug(productName);
     await this.page.getByTestId(`add-to-cart-${slug}`).click();
-  }
-
-  async removeProductFromCartByName(productName: SauceProduct): Promise<void> {
-    const slug = toProductSlug(productName);
-    await this.page.getByTestId(`remove-${slug}`).click();
   }
 
   async openCart(): Promise<void> {

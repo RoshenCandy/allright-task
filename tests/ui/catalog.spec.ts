@@ -25,30 +25,33 @@ test.describe('SauceDemo catalog', () => {
   test('sorts products by price from low to high', async ({ inventoryPage }) => {
     await inventoryPage.sortBy(SauceSortOption.PRICE_LOW_TO_HIGH);
 
-    const sorted: number[] = [];
     await expect
       .poll(async () => {
         const prices = await inventoryPage.getProductPrices();
-        sorted.splice(0, sorted.length, ...[...prices].sort((a, b) => a - b));
-        return prices;
+        return {
+          length: prices.length,
+          isSorted: prices.every(
+            (price, idx) => idx === 0 || prices[idx - 1]! <= price,
+          ),
+        };
       })
-      .toEqual(sorted);
+      .toEqual({ length: EXPECTED_CATALOG_SIZE, isSorted: true });
   });
 
   test('sorts products by name from Z to A', async ({ inventoryPage }) => {
     await inventoryPage.sortBy(SauceSortOption.NAME_Z_TO_A);
 
-    const sorted: string[] = [];
     await expect
       .poll(async () => {
         const names = await inventoryPage.getProductNames();
-        sorted.splice(
-          0,
-          sorted.length,
-          ...[...names].sort((a, b) => b.localeCompare(a)),
-        );
-        return names;
+        return {
+          length: names.length,
+          isSorted: names.every(
+            (name, idx) =>
+              idx === 0 || names[idx - 1]!.localeCompare(name) >= 0,
+          ),
+        };
       })
-      .toEqual(sorted);
+      .toEqual({ length: EXPECTED_CATALOG_SIZE, isSorted: true });
   });
 });

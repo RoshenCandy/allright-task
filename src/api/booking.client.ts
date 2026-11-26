@@ -1,15 +1,23 @@
 import type { APIRequestContext, APIResponse } from '@playwright/test';
+import { BOOKING_INVALID_CREATE } from '../data/booking';
 import type {
   AuthRequest,
   BookingPayload,
+  BookingResponse,
   PartialBookingPayload,
 } from './booking.types';
+
+type InvalidCreatePayload =
+  (typeof BOOKING_INVALID_CREATE)[keyof typeof BOOKING_INVALID_CREATE];
 
 /**
  * Thin Restful Booker client. Returns raw APIResponse so specs can assert
  * status with StatusCodes before calling .json().
+ * Successful creates are tracked in {@link createdBookingIds} for fixture teardown.
  */
 export class BookingApiClient {
+  readonly createdBookingIds: number[] = [];
+
   constructor(private readonly request: APIRequestContext) {}
 
   async createToken(credentials: AuthRequest): Promise<APIResponse> {
@@ -17,12 +25,19 @@ export class BookingApiClient {
   }
 
   async createBooking(
-    payload: BookingPayload | Record<string, unknown>,
+    payload: BookingPayload | InvalidCreatePayload,
   ): Promise<APIResponse> {
-    return this.request.post('/booking', {
+    const response = await this.request.post('/booking', {
       data: payload,
       headers: { Accept: 'application/json' },
     });
+
+    if (response.ok()) {
+      const body = (await response.json()) as BookingResponse;
+      this.createdBookingIds.push(body.bookingid);
+    }
+
+    return response;
   }
 
   async getBooking(bookingId: number): Promise<APIResponse> {

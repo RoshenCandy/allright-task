@@ -5,7 +5,7 @@ export enum BookingGuest {
   ADDITIONAL_NEEDS = 'Breakfast',
 }
 
-/** Create-booking string field overrides (happy path). */
+/** Create-booking string field overrides (happy path under test). */
 export enum BookingCreate {
   FIRSTNAME = 'Alice',
   LASTNAME = 'Wonder',

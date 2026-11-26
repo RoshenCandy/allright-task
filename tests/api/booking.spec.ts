@@ -7,10 +7,10 @@ import {
   BOOKING_INVALID_CREATE,
   BookingAuth,
   BookingCreate,
-  BookingId,
   BookingPatch,
   BookingResponse,
   BookingUpdate,
+  NON_EXISTENT_BOOKING_ID,
 } from '../../src/data/booking';
 import { test, expect } from '../../src/fixtures/booking.fixture';
 import { createBookingData } from '../../src/helpers/booking.factory';
@@ -18,7 +18,6 @@ import { createBookingData } from '../../src/helpers/booking.factory';
 test.describe('Restful Booker API', () => {
   test('creates a booking and returns bookingid with payload', async ({
     bookingApi,
-    authToken,
   }) => {
     const createPayload = createBookingData({
       firstname: BookingCreate.FIRSTNAME,
@@ -31,12 +30,8 @@ test.describe('Restful Booker API', () => {
     expect(response.status()).toBe(StatusCodes.OK);
     const body = (await response.json()) as BookingResponseBody;
 
-    try {
-      expect(body.bookingid).toEqual(expect.any(Number));
-      expect(body.booking).toMatchObject(createPayload);
-    } finally {
-      await bookingApi.deleteBooking(body.bookingid, authToken);
-    }
+    expect(body.bookingid).toBeTruthy();
+    expect(body.booking).toEqual(createPayload);
   });
 
   test('retrieves an existing booking by id', async ({
@@ -49,7 +44,7 @@ test.describe('Restful Booker API', () => {
 
     expect(response.status()).toBe(StatusCodes.OK);
     const body = (await response.json()) as BookingPayload;
-    expect(body).toMatchObject(booking);
+    expect(body).toEqual(booking);
   });
 
   test('fully updates an existing booking', async ({
@@ -73,7 +68,7 @@ test.describe('Restful Booker API', () => {
 
     expect(response.status()).toBe(StatusCodes.OK);
     const body = (await response.json()) as BookingPayload;
-    expect(body).toMatchObject(updatePayload);
+    expect(body).toEqual(updatePayload);
   });
 
   test('partially updates an existing booking', async ({
@@ -164,14 +159,14 @@ test.describe('Restful Booker API', () => {
     authToken,
   }) => {
     await test.step('GET missing booking returns 404', async () => {
-      const response = await bookingApi.getBooking(BookingId.NON_EXISTENT);
+      const response = await bookingApi.getBooking(NON_EXISTENT_BOOKING_ID);
 
       expect(response.status()).toBe(StatusCodes.NOT_FOUND);
     });
 
     await test.step('DELETE missing booking returns 405', async () => {
       const response = await bookingApi.deleteBooking(
-        BookingId.NON_EXISTENT,
+        NON_EXISTENT_BOOKING_ID,
         authToken,
       );
 
@@ -184,19 +179,25 @@ test.describe('Restful Booker API', () => {
     bookingApi,
   }) => {
     await test.step('missing firstname returns 500', async () => {
-      const response = await bookingApi.createBooking({
-        ...BOOKING_INVALID_CREATE.MISSING_FIRSTNAME,
-      });
+      const response = await bookingApi.createBooking(
+        BOOKING_INVALID_CREATE.MISSING_FIRSTNAME,
+      );
 
       expect(response.status()).toBe(StatusCodes.INTERNAL_SERVER_ERROR);
+      expect(await response.text()).toBe(
+        BookingResponse.INTERNAL_SERVER_ERROR,
+      );
     });
 
     await test.step('missing bookingdates returns 500', async () => {
-      const response = await bookingApi.createBooking({
-        ...BOOKING_INVALID_CREATE.MISSING_BOOKINGDATES,
-      });
+      const response = await bookingApi.createBooking(
+        BOOKING_INVALID_CREATE.MISSING_BOOKINGDATES,
+      );
 
       expect(response.status()).toBe(StatusCodes.INTERNAL_SERVER_ERROR);
+      expect(await response.text()).toBe(
+        BookingResponse.INTERNAL_SERVER_ERROR,
+      );
     });
   });
 });

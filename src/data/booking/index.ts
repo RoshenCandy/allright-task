@@ -1,7 +1,7 @@
 export { BookingCredentials } from './credentials.data';
 export { BookingAuth } from './auth.data';
 export { BookingResponse } from './responses.data';
-export { BookingId } from './ids.data';
+export { NON_EXISTENT_BOOKING_ID } from './ids.data';
 export {
   BookingGuest,
   BookingCreate,
