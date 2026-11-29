@@ -1,9 +1,9 @@
 ---
-name: qa-code-review
+name: code-review
 description: Strict Senior Automation QA code review checklist for TypeScript/Playwright in allright-task. Audits architectural flaws, anti-patterns, flakiness, and project.mdc violations in tests, POM, fixtures, API clients, and test data. Use when reviewing PRs or code changes, after writing/modifying tests, or when the user asks for a QA code review / audit.
 ---
 
-# QA Code Review
+# Code Review
 
 Audit TypeScript/Playwright automation in **this** repository (`allright-task`) against the checklist below and `.cursor/rules/project.mdc`.
 
