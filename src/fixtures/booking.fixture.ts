@@ -7,8 +7,8 @@ import type {
   BookingResponse,
 } from '../api/booking.types';
 import { BOOKING_BASE_URL } from '../../playwright.config';
+import { BookingCredentials } from '../data/booking';
 import { createBookingData } from '../helpers/booking.factory';
-import { getEnv } from '../helpers/env';
 
 export type CreatedBooking = {
   bookingId: number;
@@ -58,7 +58,6 @@ export const test = base.extend<BookingTestFixtures, BookingWorkerFixtures>({
 
   authToken: [
     async ({ playwright }, use) => {
-      const { apiUsername, apiPassword } = getEnv();
       const apiContext = await playwright.request.newContext({
         baseURL: BOOKING_BASE_URL,
       });
@@ -66,8 +65,8 @@ export const test = base.extend<BookingTestFixtures, BookingWorkerFixtures>({
       try {
         const bookingApi = new BookingApiClient(apiContext);
         const response = await bookingApi.createToken({
-          username: apiUsername,
-          password: apiPassword,
+          username: BookingCredentials.username,
+          password: BookingCredentials.password,
         });
 
         expect(response.status()).toBe(StatusCodes.OK);

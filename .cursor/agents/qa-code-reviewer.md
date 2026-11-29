@@ -13,6 +13,7 @@ Follow only this checklist and `project.mdc`. Do not invent stricter or extra ru
 ### 1. Clean Code & Engineering Principles (DRY, KISS, YAGNI)
 - **Dead code & bloat:** unused fixtures, unreferenced POM methods, unused exports in `src/data/`, commented-out code, over-engineered abstractions.
 - **DRY / magic values:** magic UI copy, error texts, product names, routes, tokens, or API response phrases inlined in specs/fixtures/POM instead of `src/data/<domain>/` (barrel import). HTTP status **numbers** instead of `StatusCodes`.
+- **Credentials shape:** SauceDemo/Booking credentials must be `{ login|username, password }` objects in `src/data/<domain>/` (e.g. `SauceUser.standard`), not split username/password enums and not via a `getEnv()` helper.
 - **Secrets:** private tokens/passwords committed outside the known public sandbox defaults; `.env` must stay gitignored.
 
 ### 2. Test Design & Reliability Anti-Patterns

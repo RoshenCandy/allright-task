@@ -1,19 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
-import dotenv from 'dotenv';
-import path from 'path';
-import { BookingCredentials } from './src/data/booking';
-import { SaucePassword, SauceUser } from './src/data/saucedemo';
 import { SAUCEDEMO_AUTH_STATE } from './src/helpers/paths';
-
-dotenv.config({ path: path.resolve(__dirname, '.env') });
-
-/**
- * Public SauceDemo / Restful Booker sandbox credentials used when .env is absent.
- */
-process.env.SAUCE_USERNAME ??= SauceUser.STANDARD;
-process.env.SAUCE_PASSWORD ??= SaucePassword.VALID;
-process.env.API_USERNAME ??= BookingCredentials.USERNAME;
-process.env.API_PASSWORD ??= BookingCredentials.PASSWORD;
 
 export const SAUCEDEMO_BASE_URL = 'https://www.saucedemo.com';
 export const BOOKING_BASE_URL = 'https://restful-booker.herokuapp.com';

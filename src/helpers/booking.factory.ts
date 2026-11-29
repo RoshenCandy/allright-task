@@ -1,3 +1,4 @@
+import { DateTime } from 'luxon';
 import type { BookingPayload } from '../api/booking.types';
 import { BookingGuest } from '../data/booking';
 
@@ -8,6 +9,7 @@ export type BookingFactoryOverrides = Partial<
 };
 
 const DEFAULT_TOTAL_PRICE = 150;
+const BOOKING_DATE_FORMAT = 'yyyy-MM-dd';
 
 /**
  * Builds a valid Restful Booker payload with optional field overrides.
@@ -15,12 +17,7 @@ const DEFAULT_TOTAL_PRICE = 150;
 export function createBookingData(
   overrides: BookingFactoryOverrides = {},
 ): BookingPayload {
-  const today = new Date();
-  const checkin = new Date(today);
-  checkin.setUTCDate(checkin.getUTCDate() + 1);
-  const checkout = new Date(today);
-  checkout.setUTCDate(checkout.getUTCDate() + 3);
-
+  const today = DateTime.utc().startOf('day');
   const { bookingdates: bookingDatesOverride, ...rest } = overrides;
 
   return {
@@ -31,13 +28,9 @@ export function createBookingData(
     additionalneeds: BookingGuest.ADDITIONAL_NEEDS,
     ...rest,
     bookingdates: {
-      checkin: formatDate(checkin),
-      checkout: formatDate(checkout),
+      checkin: today.plus({ days: 1 }).toFormat(BOOKING_DATE_FORMAT),
+      checkout: today.plus({ days: 3 }).toFormat(BOOKING_DATE_FORMAT),
       ...bookingDatesOverride,
     },
   };
-}
-
-function formatDate(date: Date): string {
-  return date.toISOString().slice(0, 10);
 }

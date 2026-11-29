@@ -38,7 +38,7 @@ tests/api/                      # Restful Booker specs (project: restful-booker)
 
 - **Forbidden**: magic strings in specs and fixtures (error texts, success messages, product names, routes, users, tokens, API response phrases).
 - Domain finite sets live in `src/data/<domain>/` (e.g. `SauceUser`, `SauceProduct`, `SauceRoute`), re-exported via `index.ts`.
-- Do not mix different value kinds in one enum (usernames ≠ passwords; product names ≠ counts).
+- Keep related credential fields together as objects (e.g. `SauceUser.standard = { login, password }`), not split across separate username/password enums. Do not mix unrelated value kinds in one enum (product names ≠ counts).
 - Local expected counters (e.g. catalog size) live in the corresponding `.spec.ts`, not in domain data.
 - Import from barrels: `src/data/saucedemo`, `src/data/booking`.
 

@@ -1,5 +1,10 @@
+export type BookingAuthCredentials = {
+  username: string;
+  password: string;
+};
+
 /** Restful Booker auth credentials (public sandbox defaults). */
-export enum BookingCredentials {
-  USERNAME = 'admin',
-  PASSWORD = 'password123',
-}
+export const BookingCredentials: BookingAuthCredentials = {
+  username: 'admin',
+  password: 'password123',
+};

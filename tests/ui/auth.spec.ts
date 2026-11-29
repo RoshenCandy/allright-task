@@ -1,12 +1,10 @@
 import {
   SauceError,
-  SaucePassword,
   SauceProduct,
   SauceRoute,
   SauceUser,
 } from '../../src/data/saucedemo';
 import { test, expect } from '../../src/fixtures/saucedemo.fixture';
-import { getEnv } from '../../src/helpers/env';
 
 const EXPECTED_CATALOG_SIZE = 6;
 
@@ -18,10 +16,8 @@ test.describe('SauceDemo authentication', () => {
     loginPage,
     inventoryPage,
   }) => {
-    const { saucePassword } = getEnv();
-
     await loginPage.goto();
-    await loginPage.login(SauceUser.STANDARD, saucePassword);
+    await loginPage.login(SauceUser.standard.login, SauceUser.standard.password);
 
     await expect(page).toHaveURL((url) =>
       url.pathname.endsWith(SauceRoute.INVENTORY),
@@ -35,10 +31,8 @@ test.describe('SauceDemo authentication', () => {
   test('locked_out_user sees a locked-out error message', async ({
     loginPage,
   }) => {
-    const { saucePassword } = getEnv();
-
     await loginPage.goto();
-    await loginPage.login(SauceUser.LOCKED_OUT, saucePassword);
+    await loginPage.login(SauceUser.lockedOut.login, SauceUser.lockedOut.password);
 
     await expect(loginPage.errorMessage).toBeVisible();
     await expect(loginPage.errorMessage).toContainText(SauceError.LOCKED_OUT);
@@ -49,7 +43,10 @@ test.describe('SauceDemo authentication', () => {
   }) => {
     await test.step('invalid password', async () => {
       await loginPage.goto();
-      await loginPage.login(SauceUser.STANDARD, SaucePassword.INVALID);
+      await loginPage.login(
+        SauceUser.invalidPassword.login,
+        SauceUser.invalidPassword.password,
+      );
 
       await expect(loginPage.errorMessage).toBeVisible();
       await expect(loginPage.errorMessage).toContainText(

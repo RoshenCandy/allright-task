@@ -7,7 +7,6 @@ Playwright + TypeScript automation for SauceDemo (UI) and Restful Booker (API).
 ```bash
 npm ci
 npx playwright install chromium
-cp .env.example .env   # optional — public sandbox defaults apply without it
 ```
 
 ## Run
@@ -27,5 +26,5 @@ npm run report               # last HTML report
 | `saucedemo` | `tests/ui` | Depends on setup; `data-test` as test id |
 | `restful-booker` | `tests/api` | Shared public API |
 
-Env overrides (credentials only): `SAUCE_USERNAME`, `SAUCE_PASSWORD`, `API_USERNAME`, `API_PASSWORD`.  
+Sandbox credentials live in `src/data/saucedemo` and `src/data/booking`.  
 Base URLs live in `playwright.config.ts`.
