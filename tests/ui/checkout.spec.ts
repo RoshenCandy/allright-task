@@ -1,4 +1,5 @@
 import {
+  SauceButton,
   SauceCheckout,
   SauceError,
   SauceMessage,
@@ -14,6 +15,7 @@ const ADDED_PRODUCTS = [
 ] as const;
 const AFTER_REMOVE_COUNT = ADDED_PRODUCTS.length - 1;
 const SINGLE_ITEM_COUNT = 1;
+const EXPECTED_CART_BADGE = 1;
 
 test.describe('SauceDemo cart and checkout', () => {
   test.beforeEach(async ({ inventoryPage }) => {
@@ -121,5 +123,96 @@ test.describe('SauceDemo cart and checkout', () => {
     await expect(checkoutPage.errorMessage).toContainText(
       SauceError.POSTAL_CODE_REQUIRED,
     );
+  });
+
+  test('shows validation error when First Name is empty on checkout step one', {
+    tag: '@generated',
+  }, async ({
+    page,
+    inventoryPage,
+    cartPage,
+    checkoutPage,
+  }) => {
+    await test.step('add product to cart and open cart', async () => {
+      await inventoryPage.addProductToCartByName(SauceProduct.BACKPACK);
+      await inventoryPage.openCart();
+      await expect(page).toHaveURL((url) =>
+        url.pathname.endsWith(SauceRoute.CART),
+      );
+    });
+
+    await test.step('start checkout step one', async () => {
+      await cartPage.proceedToCheckout();
+      await expect(page).toHaveURL((url) =>
+        url.pathname.endsWith(SauceRoute.CHECKOUT_STEP_ONE),
+      );
+    });
+
+    await test.step('submit with empty First Name', async () => {
+      await checkoutPage.fillInfo({
+        lastName: SauceCheckout.LAST_NAME,
+        postalCode: SauceCheckout.POSTAL_CODE,
+      });
+      await checkoutPage.continue();
+    });
+
+    await test.step('remain on step one with First Name required error', async () => {
+      await expect(page).toHaveURL((url) =>
+        url.pathname.endsWith(SauceRoute.CHECKOUT_STEP_ONE),
+      );
+      await expect(checkoutPage.errorMessage).toBeVisible();
+      await expect(checkoutPage.errorMessage).toContainText(
+        SauceError.FIRST_NAME_REQUIRED,
+      );
+    });
+  });
+
+  test('adds Sauce Labs Bike Light from details and shows Remove in catalog', {
+    tag: '@generated',
+  }, async ({
+    inventoryPage,
+    productDetailsPage,
+  }) => {
+    await test.step('open product details for Bike Light', async () => {
+      await inventoryPage.openProductDetails(SauceProduct.BIKE_LIGHT);
+
+      await expect(productDetailsPage.page).toHaveURL((url) =>
+        url.pathname.endsWith(SauceRoute.INVENTORY_ITEM),
+      );
+      await expect(productDetailsPage.productName).toHaveText(
+        SauceProduct.BIKE_LIGHT,
+      );
+    });
+
+    await test.step('add to cart on details page', async () => {
+      await expect(productDetailsPage.addToCartButton).toHaveText(
+        SauceButton.ADD_TO_CART,
+      );
+
+      await productDetailsPage.addToCart();
+
+      await expect(productDetailsPage.removeButton).toBeVisible();
+      await expect(productDetailsPage.removeButton).toHaveText(
+        SauceButton.REMOVE,
+      );
+      await expect(productDetailsPage.cartBadge).toHaveText(
+        String(EXPECTED_CART_BADGE),
+      );
+    });
+
+    await test.step('return to catalog and verify cart state', async () => {
+      await productDetailsPage.backToProducts();
+
+      await expect(inventoryPage.page).toHaveURL((url) =>
+        url.pathname.endsWith(SauceRoute.INVENTORY),
+      );
+      await expect(inventoryPage.cartBadge).toHaveText(
+        String(EXPECTED_CART_BADGE),
+      );
+
+      const card = inventoryPage.getProductCard(SauceProduct.BIKE_LIGHT);
+      await expect(card.removeButton).toBeVisible();
+      await expect(card.removeButton).toHaveText(SauceButton.REMOVE);
+    });
   });
 });
