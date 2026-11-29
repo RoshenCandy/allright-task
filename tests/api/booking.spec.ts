@@ -107,6 +107,8 @@ test.describe('Restful Booker API', () => {
       authToken,
     );
 
+    // Issue detected: DELETE returns 201 Created instead of 200 OK / 204 No Content.
+    // See: ../../README.md#bug-delete-returns-201
     expect(deleteResponse.status()).toBe(StatusCodes.CREATED);
     expect(await deleteResponse.text()).toBe(BookingResponse.CREATED);
 
@@ -170,6 +172,8 @@ test.describe('Restful Booker API', () => {
         authToken,
       );
 
+      // Issue detected: DELETE missing booking returns 405 instead of 404 Not Found.
+      // See: ../../README.md#bug-delete-missing-returns-405
       expect(response.status()).toBe(StatusCodes.METHOD_NOT_ALLOWED);
       expect(await response.text()).toBe(BookingResponse.METHOD_NOT_ALLOWED);
     });

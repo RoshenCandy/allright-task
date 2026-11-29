@@ -35,6 +35,9 @@ async function deleteBookingAfterTest(
 ): Promise<void> {
   const cleanup = await bookingApi.deleteBooking(bookingId, authToken);
   const status = cleanup.status();
+  // Issue detected: successful DELETE returns 201; missing id returns 405 (not 404).
+  // See: ../../README.md#bug-delete-returns-201
+  // See: ../../README.md#bug-delete-missing-returns-405
   if (
     status !== StatusCodes.CREATED &&
     status !== StatusCodes.NOT_FOUND &&

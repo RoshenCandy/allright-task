@@ -1,30 +1,126 @@
-# allright-task
+# Playwright TypeScript Automation Suite (SauceDemo UI + Restful Booker API)
 
-Playwright + TypeScript automation for SauceDemo (UI) and Restful Booker (API).
+Фреймворк автоматизації UI та API тестів на базі **TypeScript + Playwright** із доменним розділенням фікстур, нативним `storageState`, worker-scoped API-авторизацією та автоматичним teardown тестових даних.
 
-## Setup
+---
+
+## Швидкий старт (Zero-Config)
+
+Проєкт не потребує ручного створення `.env` чи налаштування секретів для локального запуску — усі публічні URL та тестові дефолти підхоплюються автоматично через `src/helpers/env.ts`.
 
 ```bash
+# 1. Встановлення залежностей
 npm ci
-npx playwright install chromium
+
+# 2. Встановлення браузера Chromium
+npx playwright install --with-deps chromium
+
+# 3. Запуск усіх тестів (UI + API)
+npm test
 ```
 
-## Run
+### Корисні команди
 
 ```bash
-npm test                     # all projects
-npm run test:saucedemo       # UI (includes auth setup)
-npm run test:restful-booker  # API
-npm run report               # last HTML report
+# Запуск лише UI-тестів (SauceDemo)
+npm run test:saucedemo
+
+# Запуск лише API-тестів (Restful Booker)
+npm run test:restful-booker
+
+# Відкрити HTML-звіт останнього прогону
+npm run report
 ```
 
-## Projects
+*(За потреби URL та паролі можна перевизначити локально через `.env` — див. `.env.example`.)*
 
-| Project | Specs | Notes |
-|---|---|---|
-| `saucedemo-setup` | `tests/setup` | Writes `.auth/saucedemo-user.json` |
-| `saucedemo` | `tests/ui` | Depends on setup; `data-test` as test id |
-| `restful-booker` | `tests/api` | Shared public API |
+---
 
-Sandbox credentials live in `src/data/saucedemo` and `src/data/booking`.  
-Base URLs live in `playwright.config.ts`.
+## Архітектура проєкту
+
+```text
+├── .cursor/rules/          # Правила генерації коду для AI-агентів
+├── .github/workflows/      # CI-пайплайн (GitHub Actions)
+├── src/
+│   ├── api/                # HTTP-клієнт (BookingApiClient) та контракти типів
+│   ├── data/               # Доменні константи (типізовані string enum)
+│   ├── fixtures/           # Ізольовані доменні фікстури (saucedemo, booking)
+│   ├── helpers/            # Конфігурація середовища (getEnv) та фабрики даних
+│   └── pages/              # Page Objects (лише локатори та дії, без expect)
+├── tests/
+│   ├── setup/              # auth.setup.ts — збереження UI-сесії (storageState)
+│   ├── ui/                 # UI-спеки SauceDemo
+│   └── api/                # API-спеки Restful Booker
+├── AI_WORKLOG.md           # Історія роботи з AI, ключові промпти та розбір помилок
+└── playwright.config.ts    # Конфігурація проєктів та репортерів
+```
+
+### Ключові технічні рішення
+* **Ізоляція доменів:** UI та API тести мають окремі фікстури (`saucedemo.fixture.ts`, `booking.fixture.ts`) і не перетинаються залежностями.
+* **Швидка авторизація:** UI-тести використовують `setup`-проєкт (`tests/setup/auth.setup.ts`) зі збереженням `storageState`; API-тести кешують токен у `authToken` зі скоупом `{ scope: 'worker' }`.
+* **Автоматичний teardown без `try...finally`:** `BookingApiClient` відстежує всі створені під час тесту `bookingid` (`createdBookingIds`), а фікстура `bookingApi` гарантовано видаляє їх після завершення тесту.
+
+---
+
+## Покриття тестами
+
+### Що покрито
+* **UI (SauceDemo):**
+  * Авторизація: успішний вхід (`standard_user`), заблокований користувач (`locked_out_user`), невалідні облікові дані.
+  * Каталог: сортування товарів за ціною та перевірка інваріанта порядку.
+  * Кошик і чекаут: додавання/видалення товарів, повний E2E-сценарій оформлення замовлення.
+* **API (Restful Booker):**
+  * Атомарний CRUD-життєвий цикл (`POST`, `GET`, `PUT`, `PATCH`, `DELETE`) з перевіркою статусів і тіла відповідей.
+  * Негативні сценарії: запити без токена авторизації, звернення до неіснуючого ID.
+
+### Що свідомо не покрито
+* **Дефектні тест-акаунти SauceDemo** (`problem_user`, `performance_glitch_user`, `error_user`, `visual_user`) — вони навмисно зламані для дослідницького тестування; тримати на них регресійні автотести без окремого тест-плану недоцільно.
+* **Кросбраузерність (Firefox / WebKit) та мобільні в'юпорти** — для швидкого CI-прогону активовано `chromium`; додаткові рушії легко підключаються в `playwright.config.ts`.
+* **Візуальна регресія (`toHaveScreenshot`) та навантажувальне тестування** — поза скоупом функціонального E2E/API сьюта.
+
+---
+
+## Знайдені баги
+
+<a id="bug-delete-returns-201"></a>
+
+### 1. `[API] DELETE /booking/:id повертає 201 Created замість 200 OK або 204 No Content`
+* **Кроки:**
+  1. Створити бронювання через `POST /booking` та отримати `bookingid`.
+  2. Отримати токен через `POST /auth`.
+  3. Надіслати `DELETE /booking/{bookingid}` із валідним `Cookie: token={token}`.
+* **Очікуваний результат:** Статус `204 No Content` або `200 OK`.
+* **Фактичний результат:** Статус `201 Created` з текстом `Created` у тілі відповіді. *(У тесті зафіксовано актуальну поведінку `StatusCodes.CREATED`, щоб не ламати CI на відомому базі стороннього стенду).*
+
+<a id="bug-delete-missing-returns-405"></a>
+
+### 2. `[API] Видалення неіснуючого бронювання повертає 405 Method Not Allowed замість 404 Not Found`
+* **Кроки:**
+  1. Отримати валідний токен через `POST /auth`.
+  2. Надіслати `DELETE /booking/99999999` (неіснуючий або вже видалений ID) із валідним токеном.
+* **Очікуваний результат:** Статус `404 Not Found`.
+* **Фактичний результат:** Статус `405 Method Not Allowed` з текстом `Method Not Allowed`.
+
+<a id="bug-empty-cart-checkout"></a>
+
+### 3. `[UI] SauceDemo дозволяє оформити замовлення з порожнім кошиком`
+* **Кроки:**
+  1. Авторизуватися під `standard_user`.
+  2. Не додаючи жодного товару, відкрити кошик (`/cart.html`).
+  3. Натиснути `Checkout`, заповнити поля `First Name`, `Last Name`, `Postal Code` і натиснути `Continue` → `Finish`.
+* **Очікуваний результат:** Кнопка `Checkout` заблокована при порожньому кошику або система показує помилку валідації.
+* **Фактичний результат:** Замовлення успішно оформлюється на суму `$0.00` з повідомленням `Thank you for your order!`.
+
+---
+
+## CI/CD (GitHub Actions)
+
+Workflow налаштовано у `.github/workflows/playwright.yml`:
+* Автоматичний запуск усіх UI та API тестів на кожен `push` і `pull_request` (а також вручну через `workflow_dispatch`).
+* Після кожного прогону (навіть у разі падіння тестів) HTML-звіт (`playwright-report/`) завантажується як артефакт джоби зі строком зберігання 14 днів.
+
+---
+
+## AI-розробка та аудит
+
+Інструкції для AI-агентів, ключові промпти та розбір реальних помилок генерації задокументовано в окремому файлі: **[AI_WORKLOG.md](./AI_WORKLOG.md)**.
