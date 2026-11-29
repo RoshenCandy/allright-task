@@ -1,6 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
 import {
-  SauceButton,
   SauceProduct,
   SauceRoute,
   SauceSortOption,
@@ -13,6 +12,7 @@ export type ProductCard = {
   description: Locator;
   price: Locator;
   addToCartButton: Locator;
+  removeButton: Locator;
 };
 
 export class InventoryPage {
@@ -52,16 +52,21 @@ export class InventoryPage {
     const root = this.page
       .getByTestId('inventory-item')
       .filter({ hasText: product });
+    const slug = toProductSlug(product);
 
     return {
       root,
       name: root.getByTestId('inventory-item-name'),
       description: root.getByTestId('inventory-item-desc'),
       price: root.getByTestId('inventory-item-price'),
-      addToCartButton: root.getByRole('button', {
-        name: SauceButton.ADD_TO_CART,
-      }),
+      addToCartButton: root.getByTestId(`add-to-cart-${slug}`),
+      removeButton: root.getByTestId(`remove-${slug}`),
     };
+  }
+
+  /** Opens the product details page by clicking the product name. */
+  async openProductDetails(product: SauceProduct): Promise<void> {
+    await this.getProductCard(product).name.click();
   }
 
   /**
