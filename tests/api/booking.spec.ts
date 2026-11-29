@@ -1,5 +1,6 @@
 import { StatusCodes } from 'http-status-codes';
 import type {
+  BookingIdEntry,
   BookingPayload,
   BookingResponse as BookingResponseBody,
 } from '../../src/api/booking.types';
@@ -9,6 +10,7 @@ import {
   BookingCreate,
   BookingPatch,
   BookingResponse,
+  BookingSearch,
   BookingUpdate,
   NON_EXISTENT_BOOKING_ID,
 } from '../../src/data/booking';
@@ -33,6 +35,30 @@ test.describe('Restful Booker API', () => {
     expect(body.bookingid).toBeTruthy();
     expect(body.booking).toEqual(createPayload);
   });
+
+  test(
+    'finds a created booking by firstname and lastname query params',
+    { tag: '@generated' },
+    async ({ bookingApi }) => {
+      const createPayload = createBookingData({
+        firstname: BookingSearch.FIRSTNAME,
+        lastname: BookingSearch.LASTNAME,
+      });
+
+      const createResponse = await bookingApi.createBooking(createPayload);
+      expect(createResponse.status()).toBe(StatusCodes.OK);
+      const created = (await createResponse.json()) as BookingResponseBody;
+
+      const searchResponse = await bookingApi.getBookings({
+        firstname: createPayload.firstname,
+        lastname: createPayload.lastname,
+      });
+
+      expect(searchResponse.status()).toBe(StatusCodes.OK);
+      const results = (await searchResponse.json()) as BookingIdEntry[];
+      expect(results).toContainEqual({ bookingid: created.bookingid });
+    },
+  );
 
   test('retrieves an existing booking by id', async ({
     bookingApi,

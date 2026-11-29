@@ -2,6 +2,7 @@ import type { APIRequestContext, APIResponse } from '@playwright/test';
 import { BOOKING_INVALID_CREATE } from '../data/booking';
 import type {
   AuthRequest,
+  BookingFilterParams,
   BookingPayload,
   BookingResponse,
   PartialBookingPayload,
@@ -18,7 +19,7 @@ type InvalidCreatePayload =
 export class BookingApiClient {
   readonly createdBookingIds: number[] = [];
 
-  constructor(private readonly request: APIRequestContext) {}
+  constructor(private readonly request: APIRequestContext) { }
 
   async createToken(credentials: AuthRequest): Promise<APIResponse> {
     return this.request.post('/auth', { data: credentials });
@@ -44,6 +45,16 @@ export class BookingApiClient {
     return this.request.get(`/booking/${bookingId}`, {
       headers: { Accept: 'application/json' },
     });
+  }
+
+  /**
+   * Lists booking ids, optionally filtered by query params
+   * (firstname, lastname, checkin, checkout).
+   */
+  async getBookings(params?: BookingFilterParams) {
+    const searchParams = new URLSearchParams();
+    Object.entries(params ?? {}).forEach(([k, v]) => v !== undefined && searchParams.set(k, v));
+    return this.request.get('/booking', { params: searchParams });
   }
 
   async updateBooking(
@@ -93,5 +104,23 @@ export class BookingApiClient {
       headers.Cookie = `token=${token}`;
     }
     return headers;
+  }
+
+  /**
+   * Maps typed filter DTO to Playwright query params (index signature required).
+   * Drops undefined optional fields so they are not serialized.
+   */
+  private toQueryParams(
+    params?: BookingFilterParams,
+  ): Record<string, string> | undefined {
+    if (params === undefined) {
+      return undefined;
+    }
+
+    return Object.fromEntries(
+      Object.entries(params).filter(
+        (entry): entry is [string, string] => typeof entry[1] === 'string',
+      ),
+    );
   }
 }

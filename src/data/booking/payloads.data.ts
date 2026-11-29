@@ -12,6 +12,12 @@ export enum BookingCreate {
   ADDITIONAL_NEEDS = 'Breakfast',
 }
 
+/** Unique guest names for filter/search by firstname + lastname. */
+export enum BookingSearch {
+  FIRSTNAME = 'UniqueSearchFn',
+  LASTNAME = 'UniqueSearchLn',
+}
+
 /** Full-update string field overrides. */
 export enum BookingUpdate {
   FIRSTNAME = 'Alicia',

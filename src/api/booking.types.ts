@@ -26,6 +26,19 @@ export interface BookingResponse {
   booking: BookingPayload;
 }
 
+/** Single entry returned by GET /booking (optionally filtered). */
+export interface BookingIdEntry {
+  bookingid: number;
+}
+
+/** Query params for GET /booking filter/search. */
+export interface BookingFilterParams {
+  firstname?: string;
+  lastname?: string;
+  checkin?: string;
+  checkout?: string;
+}
+
 export interface PartialBookingPayload {
   firstname?: string;
   lastname?: string;
