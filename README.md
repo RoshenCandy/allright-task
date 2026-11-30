@@ -116,8 +116,12 @@ npm run report
 ## CI/CD (GitHub Actions)
 
 Workflow налаштовано у `.github/workflows/playwright.yml`:
-* Автоматичний запуск усіх UI та API тестів на кожен `push` і `pull_request` (а також вручну через `workflow_dispatch`).
-* Після кожного прогону (навіть у разі падіння тестів) HTML-звіт (`playwright-report/`) завантажується як артефакт джоби зі строком зберігання 14 днів.
+* **Тригери:** автоматичний запуск на кожен `push` (усі гілки) і вручну через `workflow_dispatch`.
+* **Concurrency:** один активний прогін на гілку (`github.workflow` + `github.ref`); новий пуш скасовує попередній (`cancel-in-progress: true`).
+* **Середовище:** `ubuntu-latest`, офіційний контейнер Playwright (`mcr.microsoft.com/playwright:v1.65.1-noble`) з `--ipc=host`, таймаут джоби 60 хв.
+* **Залежності:** кеш `node_modules` за хешем `package-lock.json`; `npm ci` виконується лише при cache miss.
+* **Прогін:** `npm test` — усі UI (SauceDemo) та API (Restful Booker) тести.
+* **Артефакти:** після прогону (успіх або падіння, але не при cancel) завантажуються `playwright-report/` і `test-results/` зі строком зберігання 14 днів.
 
 ---
 
