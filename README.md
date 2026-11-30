@@ -124,3 +124,32 @@ Workflow налаштовано у `.github/workflows/playwright.yml`:
 ## AI-розробка та аудит
 
 Інструкції для AI-агентів, ключові промпти та розбір реальних помилок генерації задокументовано в окремому файлі: **[AI_WORKLOG.md](./AI_WORKLOG.md)**.
+
+## Бонус: Мультиагентний пайплайн (`/testcase-to-spec`)
+
+У `.cursor/` налаштовано 3-етапний агентний конвеєр, який перетворює текстовий тест-кейс (кроки + очікуваний результат) на готовий, перевірений Playwright-тест без ручного написання коду.
+
+### Склад та порядок роботи
+Оркестратор `.cursor/commands/testcase-to-spec.md` послідовно викликає трьох субагентів:
+
+1. **`aqa-generator`** (`.cursor/agents/aqa-generator.md`) — читає `.cursor/rules/project.mdc`, наявні фікстури, Page Objects та API-клієнт. Для UI-сценаріїв підключається через **Playwright MCP**, проходить кроки в реальному браузері для верифікації локаторів і генерує тест із тегом `{ tag: '@generated' }` (додає в існуючий spec або створює `generated.<name>.spec.ts`).
+2. **`aqa-healer`** (`.cursor/agents/aqa-healer.md`) — запускає `npx playwright test` для створеного файлу й ітеративно виправляє помилки компіляції чи падіння (до 3 спроб) без порушення правил проєкту.
+3. **`aqa-reviewer`** (`.cursor/agents/aqa-reviewer.md`) — виконує read-only аудит коду на антипатерни та відповідність `.cursor/rules/project.mdc`. Якщо є критичні зауваження, повертає їх у `aqa-healer` на доопрацювання та повторний прогон.
+
+### Запуск
+* **Генерація в Cursor Chat:** `/testcase-to-spec` + текст тест-кейсу. Агент сам створить автотест, запустить, прорев'ювить та приведе до ладу
+### Результат роботи пайплайну
+Через `/testcase-to-spec` згенеровано та перевірено 3 тести (усі промарковані тегом `@generated`):
+* **UI:** додавання товару в кошик зі сторінки деталей (`Sauce Labs Bike Light`) та перевірка стану після повернення в каталог.
+* **UI:** валідація порожнього поля `First Name` на першому кроці чекауту (`Error: First Name is required`).
+* **API:** фільтрація бронювань через `GET /booking` за query-параметрами `firstname` та `lastname` з автоматичним teardown.
+
+**Нюанс під час генерації:** при створенні API-тесту виникла помилка TypeScript — `interface BookingFilterParams` з опціональними полями не сумісний напряму з типом `params` у `request.get()` Playwright (відсутня індексна сигнатура та можливий `undefined`). `aqa-healer` спершу обійшов це через type assertion (`as`), а потім переускладнив окремим хелпером; фінально рішення спрощено до передачі через нативний `URLSearchParams`:
+
+```typescript
+async getBookings(params?: BookingFilterParams) {
+  const searchParams = new URLSearchParams();
+  Object.entries(params ?? {}).forEach(([k, v]) => v !== undefined && searchParams.set(k, v));
+  return this.request.get('/booking', { params: searchParams });
+}
+```

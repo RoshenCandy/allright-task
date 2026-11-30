@@ -105,22 +105,4 @@ export class BookingApiClient {
     }
     return headers;
   }
-
-  /**
-   * Maps typed filter DTO to Playwright query params (index signature required).
-   * Drops undefined optional fields so they are not serialized.
-   */
-  private toQueryParams(
-    params?: BookingFilterParams,
-  ): Record<string, string> | undefined {
-    if (params === undefined) {
-      return undefined;
-    }
-
-    return Object.fromEntries(
-      Object.entries(params).filter(
-        (entry): entry is [string, string] => typeof entry[1] === 'string',
-      ),
-    );
-  }
 }
