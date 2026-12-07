@@ -9,22 +9,23 @@ Complement `.agents/skills/playwright-best-practices`. Prefer these project conv
 
 ## Architecture
 
-```
-src/pages/                      # Page Object Model (actions + locators only)
-src/api/                        # API client + TypeScript request/response DTOs
-src/data/saucedemo/             # SauceDemo constants (users, products, routes, …)
-src/data/booking/               # Restful Booker constants (credentials, payloads, …)
+```text
+src/pages/                         # Page Object Model (actions + locators only)
+src/api/                           # API client + TypeScript request/response DTOs
+src/data/saucedemo/                # SauceDemo constants (users, products, routes, …)
+src/data/booking/                  # Restful Booker constants (credentials, payloads, …)
 src/fixtures/saucedemo.fixture.ts  # SauceDemo UI fixtures (pages)
 src/fixtures/booking.fixture.ts    # Restful Booker API fixtures (client, auth, booking)
-src/helpers/                    # Pure utilities (no Playwright page/request)
-tests/setup/                    # SauceDemo auth setup (project: saucedemo-setup)
-tests/ui/                       # SauceDemo specs (project: saucedemo)
-tests/api/                      # Restful Booker specs (project: restful-booker)
+src/helpers/                       # Pure utilities (no Playwright page/request)
+tests/setup/                       # SauceDemo auth setup (project: saucedemo-setup)
+tests/ui/                          # SauceDemo specs (project: saucedemo)
+tests/api/                         # Restful Booker specs (project: restful-booker)
 ```
 
 - Playwright projects: `saucedemo` (`tests/ui`) and `restful-booker` (`tests/api`).
 - Inject pages/clients via domain fixtures — `saucedemo.fixture` for UI, `booking.fixture` for API; do not `new Page(page)` inside specs.
 - Helpers stay side-effect free; no assertions, no browser/API calls.
+- **TypeScript safety:** **Forbidden** to bypass compiler errors with `any` or type assertions (`as`). Use native structures (e.g. `URLSearchParams` for optional query params).
 - **Resource cleanup:** delete in fixture teardown after `use`. **Forbidden** in `*.spec.ts`: `try/finally` (or similar) that deletes API/UI resources.
 
   **Case A — entity is only a precondition** (test checks get/update/delete/auth, not create):
@@ -60,21 +61,26 @@ async getTitleText() {
 // spec: await expect(inventoryPage.title).toHaveText('Products');
 ```
 
-## SauceDemo UI locators
+## SauceDemo UI locators & assertions
 
 Config uses `testIdAttribute: 'data-test'`. Priority:
 
 1. `page.getByTestId('...')`
 2. `page.getByRole(...)` / `page.getByPlaceholder(...)`
 
-**Forbidden**: XPath, `.nth()`, `page.waitForTimeout()`.
+- **Forbidden**: XPath, `.nth()`, `page.waitForTimeout()`.
+- **Assertion depth:** Do not stop at `.toBeVisible()` for calculated or business-critical values (checkout item total, tax, grand total, sorted prices/names). Assert exact computed values and math (e.g. sum of item prices equals Item total; Item total + Tax equals Total).
 
 ## Restful Booker API
 
 - Strict TypeScript DTOs for every request/response body in `src/api/`.
 - Always assert `response.status()` **before** `response.json()` — 4xx/5xx bodies are `text/plain`, not JSON.
-- `DELETE /booking/:id` returns **201 Created** (`StatusCodes.CREATED`), not 204.
+- **State re-verification:** After mutating requests (`PUT`/`PATCH`) and after rejected requests (`403`, `400`, `500`), perform a follow-up `GET /booking/:id` to verify that changes persisted or that existing state remained intact.
+- **Spec vs. Bug:** Verify official API documentation before classifying behavior as a bug:
+  - `DELETE /booking/:id` returning **201 Created** (`StatusCodes.CREATED`) is documented Restful Booker behavior, **not** a bug.
+  - `500 Internal Server Error` on invalid/incomplete client payloads **is** a backend bug — never assert `500` as normal expected behavior without explicitly marking it as a known defect (`test.fail()` or defect annotation + bug report).
 - Never hardcode HTTP status numbers — use `http-status-codes` (`StatusCodes`).
+
 ```typescript
 import { StatusCodes } from 'http-status-codes';
 
@@ -104,3 +110,8 @@ test('creates a booking…', async ({ bookingApi }) => {
   // bookingid already tracked on bookingApi.createdBookingIds → fixture teardown deletes it
 });
 ```
+
+## Stability & Documentation Hygiene
+
+- **Zero-flakiness gate:** Never treat a CI-retried pass as green. Verify every new or modified spec with `--retries=0 --repeat-each=3` before marking it done.
+- **Docs-to-repo parity:** Every file path, npm script, CLI command, and bug/fix entry mentioned in `README.md` or `AI_WORKLOG.md` must match actual committed files and `git log`. Remove stale references immediately after refactoring.
